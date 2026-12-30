@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .next-prod/
+.next-dev/
 .env*.local
 *.tsbuildinfo
 .DS_Store

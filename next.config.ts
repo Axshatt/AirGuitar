@@ -1,8 +1,8 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  // Keep local production builds separate from a running dev server; Vercel expects ".next".
-  distDir: !process.env.VERCEL && process.env.NODE_ENV === 'production' ? '.next-prod' : '.next',
+  // Keep dev, local builds, and Vercel builds from overwriting each other's chunks.
+  distDir: process.env.VERCEL ? '.next' : process.env.NODE_ENV === 'production' ? '.next-prod' : '.next-dev',
   experimental: { webpackBuildWorker: false }
 };
 
