@@ -64,6 +64,32 @@ test('resizing selects distinct guitar chords and stores the chosen chord', () =
   assert.equal(GUITAR_CHORDS[strings[0].chordIndex].midi.length, 4);
 });
 
+test('pinching fixed endpoints grabs, resizes, and releases the same string', () => {
+  const strings: StringData[] = [];
+  addString(strings, { x: 0.2, y: 0.45 }, { x: 0.8, y: 0.45 }, 0, 1000, 1000);
+  const originalChord = strings[0].chordIndex;
+  const gesture = createGestureState();
+  for (const now of [100, 116]) {
+    updateGestures([hand(0, 0.2, true), hand(1, 0.8, true)], gesture, strings, 1000, 1000, now);
+  }
+  assert.equal(gesture.preview, null);
+  assert.equal(gesture.grabs[0]?.end, 'a');
+  assert.equal(gesture.grabs[1]?.end, 'b');
+  updateGestures([hand(0, 0.3, true), hand(1, 0.7, true)], gesture, strings, 1000, 1000, 132);
+  assert.ok(strings[0].a.x > 0.27);
+  assert.ok(strings[0].b.x < 0.73);
+  assert.notEqual(strings[0].chordIndex, originalChord);
+  const settledA = strings[0].a.x, settledB = strings[0].b.x;
+  for (const now of [148, 164]) {
+    updateGestures([hand(0, 0.42, false), hand(1, 0.58, false)], gesture, strings, 1000, 1000, now);
+  }
+  assert.equal(gesture.grabs[0], null);
+  assert.equal(gesture.grabs[1], null);
+  assert.equal(strings[0].a.x, settledA);
+  assert.equal(strings[0].b.x, settledB);
+  assert.equal(strings.length, 1);
+});
+
 test('every guitar chord voice has a local recorded WAV sample', () => {
   for (const midi of new Set(GUITAR_CHORDS.flatMap(chord => chord.midi))) {
     const sample = readFileSync(`public/guitar-samples/${midi}.wav`);
