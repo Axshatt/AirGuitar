@@ -26,7 +26,7 @@ export default function AirStrings() {
   const running = useRef(false);
   const busy = useRef(false);
   const forceRedraw = useRef(true);
-  const [phase, setPhase] = useState<'idle' | 'loading' | 'running' | 'error'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'loading' | 'tracking' | 'running' | 'error'>('idle');
   const [error, setError] = useState('');
   const [muted, setMuted] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(true);
@@ -116,8 +116,11 @@ export default function AirStrings() {
     setPhase('loading');
     setError('');
     try {
-      await audio.current?.start();
-      await start(video);
+      // Audio is unlocked by this click, but sample downloads need not hold up the camera.
+      void audio.current?.start().catch(cause => {
+        setSoundError(cause instanceof Error ? cause.message : 'Could not load guitar sounds.');
+      });
+      await start(video, () => setPhase('tracking'));
       hands.current = [null, null];
       gesture.current = createGestureState();
       pluck.current = createPluckState();
@@ -162,11 +165,11 @@ export default function AirStrings() {
   };
 
   return <main className="relative h-dvh w-screen overflow-hidden bg-[#0a0a0a] text-white">
-    <video ref={videoRef} autoPlay muted playsInline aria-label="Mirrored live webcam" className={`absolute inset-0 h-full w-full scale-x-[-1] object-cover brightness-[.72] sepia-[.16] saturate-[.9] ${phase === 'running' ? 'opacity-100' : 'opacity-0'}`} />
+    <video ref={videoRef} autoPlay muted playsInline aria-label="Mirrored live webcam" className={`absolute inset-0 h-full w-full scale-x-[-1] object-cover brightness-[.72] sepia-[.16] saturate-[.9] ${phase === 'running' || phase === 'tracking' ? 'opacity-100' : 'opacity-0'}`} />
     {phase === 'running' && <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(12,6,2,.34),transparent_25%,transparent_72%,rgba(12,6,2,.4))]" />}
     <canvas ref={canvasRef} className={`pointer-events-none absolute inset-0 h-full w-full ${phase === 'running' ? 'opacity-100' : 'opacity-0'}`} aria-label="Air strings and tracked hands" />
 
-    {phase !== 'running' && <section className="relative z-10 flex h-full w-full flex-col justify-between overflow-hidden bg-[#0a0a0a] px-6 py-7 sm:px-10 sm:py-9">
+    {phase !== 'running' && phase !== 'tracking' && <section className="relative z-10 flex h-full w-full flex-col justify-between overflow-hidden bg-[#0a0a0a] px-6 py-7 sm:px-10 sm:py-9">
       <DottedWaves
         className="absolute inset-0 h-full w-full"
         colors={['#5227FF', '#B19EEF']}
@@ -251,6 +254,8 @@ export default function AirStrings() {
         </div>
       </footer>
     </section>}
+
+    {phase === 'tracking' && <div className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-5 py-2 text-sm text-white backdrop-blur">Camera ready · loading hand tracking…</div>}
 
     {phase === 'running' && <>
       <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/45 px-3 py-1.5 text-xs tracking-widest text-white/80 backdrop-blur">AIR STRINGS</div>

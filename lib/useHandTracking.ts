@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
-import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import type { HandLandmarker } from '@mediapipe/tasks-vision';
 import type { Hand, Point } from './types';
 import { distance } from './math';
 
@@ -53,7 +53,7 @@ export function useHandTracking() {
 
   useEffect(() => () => stop(), [stop]);
 
-  const start = useCallback(async (video: HTMLVideoElement) => {
+  const start = useCallback(async (video: HTMLVideoElement, onCameraReady?: () => void) => {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       throw new Error('Camera access requires localhost or HTTPS.');
     }
@@ -80,6 +80,8 @@ export function useHandTracking() {
     video.srcObject = camera;
     try {
       await video.play();
+      onCameraReady?.();
+      const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
       const files = await FilesetResolver.forVisionTasks('/wasm');
       const options = {
         baseOptions: { modelAssetPath: '/hand_landmarker.task', delegate: 'GPU' as const },
