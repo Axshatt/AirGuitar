@@ -245,28 +245,49 @@ function drawHands(ctx: CanvasRenderingContext2D, hands: [Hand | null, Hand | nu
   ctx.restore();
 }
 
-// Fast additive halo + core particles (avoids 360 shadowBlur passes per frame).
-function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[], width: number, height: number) {
+// Fast additive sparkles: soft halo dots + twinkling 4-point star flares (no shadowBlur).
+function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[], width: number, height: number, now: number) {
   if (particles.length === 0) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i];
     const ratio = Math.max(0, p.life / p.maxLife);
     const x = p.x * width;
     const y = p.y * height;
-    const r = p.size * (0.55 + ratio * 0.55);
 
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = ratio * 0.3;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 2.5, 0, TWO_PI);
-    ctx.fill();
+    if (p.kind === 'star') {
+      const twinkle = 0.65 + 0.35 * Math.sin(now * 0.02 + (p.twinkle ?? 0));
+      const arm = p.size * (0.55 + ratio * 0.7) * twinkle;
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = Math.min(1, ratio * 0.45 * twinkle);
+      ctx.lineWidth = Math.max(1.8, arm * 0.45);
+      ctx.beginPath();
+      ctx.moveTo(x - arm * 1.15, y); ctx.lineTo(x + arm * 1.15, y);
+      ctx.moveTo(x, y - arm * 1.15); ctx.lineTo(x, y + arm * 1.15);
+      ctx.stroke();
 
-    ctx.globalAlpha = Math.min(1, ratio * 1.1);
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TWO_PI);
-    ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.globalAlpha = Math.min(1, ratio * 1.1 * twinkle);
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x - arm, y); ctx.lineTo(x + arm, y);
+      ctx.moveTo(x, y - arm); ctx.lineTo(x, y + arm);
+      ctx.stroke();
+    } else {
+      const r = p.size * (0.55 + ratio * 0.55);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = ratio * 0.32;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 2.5, 0, TWO_PI);
+      ctx.fill();
+
+      ctx.globalAlpha = Math.min(1, ratio * 1.15);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TWO_PI);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -318,6 +339,6 @@ export function renderFrame(
     star(ctx, preview.b, width, height, '#ffaf50');
     chordLabel(ctx, a, b, chordForLength(distance(a, b), width).name, true);
   }
-  drawParticles(ctx, particles, width, height);
+  drawParticles(ctx, particles, width, height, now);
   if (showSkeleton) drawHands(ctx, hands, width, height);
 }

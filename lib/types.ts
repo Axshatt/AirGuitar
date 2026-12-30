@@ -19,5 +19,7 @@ export type StringData = {
 export type Particle = {
   x: number; y: number; vx: number; vy: number;
   life: number; maxLife: number; size: number; color: string;
+  kind?: 'dot' | 'star' | 'ember';
+  twinkle?: number;
 };
 export type Preview = { a: Point; b: Point } | null;

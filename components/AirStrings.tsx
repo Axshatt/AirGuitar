@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useHandTracking } from '../lib/useHandTracking';
 import { createGestureState, updateGestures } from '../lib/gestures';
 import { createPluckState, findPlucks } from '../lib/strings';
-import { burst, updateParticles } from '../lib/particles';
+import { burst, emitEmbers, updateParticles } from '../lib/particles';
 import { PluckAudio, type Instrument } from '../lib/audio';
 import { renderFrame } from '../lib/render';
 import type { Hand, Particle, StringData } from '../lib/types';
@@ -80,9 +80,16 @@ export default function AirStrings() {
             setPhase('error');
           }
         }
+        let vibrating = false;
+        for (let i = 0; i < strings.current.length; i++) {
+          const string = strings.current[i];
+          if (now - string.pluckTime < 2100) {
+            vibrating = true;
+            emitEmbers(particles.current, string, now, dt);
+          }
+        }
         const hadParticles = particles.current.length > 0;
         if (hadParticles) updateParticles(particles.current, dt);
-        const vibrating = strings.current.some(string => now - string.pluckTime < 2100);
         const hasStrings = strings.current.length > 0;
         if (detected || forceRedraw.current || gesture.current.preview || hadParticles || vibrating || hasStrings) {
           renderFrame(canvas, hands.current, gesture.current.preview, strings.current, particles.current, skeletonRef.current, now, gesture.current.grabs, viewWidth, viewHeight);
